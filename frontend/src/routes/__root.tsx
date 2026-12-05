@@ -9,8 +9,13 @@ export const Route = createRootRoute({
     <>
       <HeadContent />
       <Outlet />
-      <TanStackRouterDevtools position="bottom-right" />
-      <ReactQueryDevtools initialIsOpen={false} />
+      {/* 开发工具只在 dev 下挂载：构建产物里不该出现调试浮层 */}
+      {import.meta.env.DEV && (
+        <>
+          <TanStackRouterDevtools position="bottom-right" />
+          <ReactQueryDevtools initialIsOpen={false} />
+        </>
+      )}
     </>
   ),
   notFoundComponent: () => <NotFound />,
