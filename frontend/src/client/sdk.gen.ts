@@ -2,7 +2,7 @@
 
 import { type Client, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
+import type { eventsCreateCommentData, eventsCreateCommentErrors, eventsCreateCommentResponses, eventsCreateEventData, eventsCreateEventErrors, eventsCreateEventResponses, eventsReadEventCommentsData, eventsReadEventCommentsErrors, eventsReadEventCommentsResponses, eventsReadEventData, eventsReadEventErrors, eventsReadEventResponses, eventsReadEventsData, eventsReadEventsErrors, eventsReadEventsResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -355,6 +355,71 @@ export class ItemsService {
             responseType: 'json',
             security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/{id}',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class EventsService {
+    /**
+     * Read Events
+     */
+    public static readEvents<ThrowOnError extends boolean = true>(options?: Options<eventsReadEventsData, ThrowOnError>) {
+        return (options?.client ?? client).get<eventsReadEventsResponses, eventsReadEventsErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/events/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Event
+     */
+    public static createEvent<ThrowOnError extends boolean = true>(options: Options<eventsCreateEventData, ThrowOnError>) {
+        return (options.client ?? client).post<eventsCreateEventResponses, eventsCreateEventErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/events/',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Read Event
+     */
+    public static readEvent<ThrowOnError extends boolean = true>(options: Options<eventsReadEventData, ThrowOnError>) {
+        return (options.client ?? client).get<eventsReadEventResponses, eventsReadEventErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/events/{event_id}',
+            ...options
+        });
+    }
+    
+    /**
+     * Read Event Comments
+     */
+    public static readEventComments<ThrowOnError extends boolean = true>(options: Options<eventsReadEventCommentsData, ThrowOnError>) {
+        return (options.client ?? client).get<eventsReadEventCommentsResponses, eventsReadEventCommentsErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/events/{event_id}/comments/',
+            ...options
+        });
+    }
+    
+    /**
+     * Create Comment
+     */
+    public static createComment<ThrowOnError extends boolean = true>(options: Options<eventsCreateCommentData, ThrowOnError>) {
+        return (options.client ?? client).post<eventsCreateCommentResponses, eventsCreateCommentErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/events/{event_id}/comments/',
             ...options,
             headers: {
                 'Content-Type': 'application/json',

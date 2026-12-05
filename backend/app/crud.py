@@ -1,10 +1,23 @@
 import uuid
-from typing import Any
+from datetime import datetime
+from typing import Any, Literal
 
-from sqlmodel import Session, select
+from sqlalchemy import or_
+from sqlmodel import Session, col, func, select
 
 from app.core.security import get_password_hash, verify_password
-from app.models import Item, ItemCreate, User, UserCreate, UserUpdate
+from app.models import (
+    AudienceScope,
+    Comment,
+    Event,
+    EventType,
+    Item,
+    ItemCreate,
+    PublisherType,
+    User,
+    UserCreate,
+    UserUpdate,
+)
 
 
 def create_user(*, session: Session, user_create: UserCreate) -> User:
@@ -66,3 +79,81 @@ def create_item(*, session: Session, item_in: ItemCreate, owner_id: uuid.UUID) -
     session.commit()
     session.refresh(db_item)
     return db_item
+
+
+def _event_conditions(
+    *,
+    q: str | None,
+    event_type: EventType | None,
+    publisher_type: PublisherType | None,
+    audience_scope: AudienceScope | None,
+    range_from: datetime | None,
+    range_to: datetime | None,
+) -> list[Any]:
+    conditions: list[Any] = []
+    if q:
+        pattern = f"%{q}%"
+        conditions.append(
+            or_(
+                col(Event.title).ilike(pattern),
+                col(Event.description).ilike(pattern),
+                col(Event.publisher_name).ilike(pattern),
+            )
+        )
+    if event_type is not None:
+        conditions.append(col(Event.event_type) == event_type)
+    if publisher_type is not None:
+        conditions.append(col(Event.publisher_type) == publisher_type)
+    if audience_scope is not None:
+        conditions.append(col(Event.audience_scope) == audience_scope)
+    # 与查询区间有交集：开始早于区间终点且结束不早于区间起点
+    if range_to is not None:
+        conditions.append(col(Event.starts_at) < range_to)
+    if range_from is not None:
+        conditions.append(col(Event.ends_at) >= range_from)
+    return conditions
+
+
+def get_events(
+    *,
+    session: Session,
+    q: str | None = None,
+    event_type: EventType | None = None,
+    publisher_type: PublisherType | None = None,
+    audience_scope: AudienceScope | None = None,
+    range_from: datetime | None = None,
+    range_to: datetime | None = None,
+    sort: Literal["start_asc", "deadline_asc"] = "start_asc",
+    skip: int = 0,
+    limit: int = 100,
+) -> tuple[list[Event], int]:
+    """按筛选条件分页查询活动，同时返回符合条件的总条数。"""
+    conditions = _event_conditions(
+        q=q,
+        event_type=event_type,
+        publisher_type=publisher_type,
+        audience_scope=audience_scope,
+        range_from=range_from,
+        range_to=range_to,
+    )
+    count = session.exec(select(func.count()).select_from(Event).where(*conditions)).one()
+    statement = select(Event).where(*conditions)
+    if sort == "deadline_asc":
+        statement = statement.order_by(
+            col(Event.registration_deadline).asc(), col(Event.starts_at).asc()
+        )
+    else:
+        statement = statement.order_by(
+            col(Event.starts_at).asc(), col(Event.registration_deadline).asc()
+        )
+    events = list(session.exec(statement.offset(skip).limit(limit)).all())
+    return events, count
+
+
+def get_comments_by_event(*, session: Session, event_id: uuid.UUID) -> list[Comment]:
+    statement = (
+        select(Comment)
+        .where(Comment.event_id == event_id)
+        .order_by(col(Comment.created_at).desc())
+    )
+    return list(session.exec(statement).all())

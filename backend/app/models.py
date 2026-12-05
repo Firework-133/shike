@@ -1,7 +1,16 @@
 import uuid
 from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Self
 
-from pydantic import EmailStr
+import sqlalchemy as sa
+from pydantic import (
+    ConfigDict,
+    EmailStr,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 from sqlmodel import Field, Relationship, SQLModel
 
 
@@ -103,6 +112,156 @@ class ItemPublic(ItemBase):
 class ItemsPublic(SQLModel):
     data: list[ItemPublic]
     count: int
+
+
+# ---------------------------------------------------------------------------
+# 活动与评论
+# ---------------------------------------------------------------------------
+
+
+class EventType(StrEnum):
+    """活动类型；存 VARCHAR，避免 PostgreSQL 原生 enum 的迁移坑（D7）。"""
+
+    lecture = "lecture"
+    contest = "contest"
+    club = "club"
+    volunteer = "volunteer"
+    sports = "sports"
+    other = "other"
+
+
+class PublisherType(StrEnum):
+    """发布者类型。"""
+
+    college = "college"
+    organization = "organization"
+    individual = "individual"
+
+
+class AudienceScope(StrEnum):
+    """活动面向对象。"""
+
+    all = "all"
+    college = "college"
+    grade = "grade"
+
+
+def _enum_column(enum_type: type[StrEnum]) -> sa.Enum:
+    """枚举映射为带长度限制的 VARCHAR；用原生 enum 后续加值还要改迁移（D7）。"""
+    return sa.Enum(
+        enum_type,
+        native_enum=False,
+        length=20,
+        values_callable=lambda cls: [member.value for member in cls],
+    )
+
+
+class EventBase(SQLModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1, max_length=120)
+    summary: str | None = Field(default=None, max_length=200)
+    description: str = Field(min_length=1, max_length=5000, sa_type=sa.Text())
+    event_type: EventType = Field(sa_type=_enum_column(EventType), index=True)
+    publisher_type: PublisherType = Field(
+        sa_type=_enum_column(PublisherType), index=True
+    )
+    publisher_name: str = Field(min_length=1, max_length=60)
+    audience_scope: AudienceScope = Field(
+        default=AudienceScope.all, sa_type=_enum_column(AudienceScope)
+    )
+    audience_text: str | None = Field(default=None, max_length=60)
+    starts_at: datetime = Field(sa_type=sa.DateTime(timezone=True), index=True)
+    ends_at: datetime = Field(sa_type=sa.DateTime(timezone=True), index=True)
+    registration_deadline: datetime = Field(
+        sa_type=sa.DateTime(timezone=True), index=True
+    )
+    location: str | None = Field(default=None, max_length=120)
+    link: HttpUrl | None = Field(default=None, max_length=500, sa_type=sa.String(500))
+
+    @field_validator("starts_at", "ends_at", "registration_deadline", mode="after")
+    @classmethod
+    def _assume_utc(cls, value: datetime) -> datetime:
+        # 不带时区的输入按 UTC 处理，避免与 timestamptz 比较时报 TypeError
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+    @model_validator(mode="after")
+    def _validate_time_window(self) -> Self:
+        if self.ends_at <= self.starts_at:
+            raise ValueError("结束时间必须晚于开始时间")
+        if self.registration_deadline > self.ends_at:
+            raise ValueError("报名截止时间不能晚于活动结束时间")
+        return self
+
+
+class EventCreate(EventBase):
+    pass
+
+
+class Event(EventBase, table=True):
+    __table_args__ = (
+        sa.CheckConstraint(
+            "ends_at > starts_at", name="ck_event_ends_at_after_starts_at"
+        ),
+        sa.CheckConstraint(
+            "registration_deadline <= ends_at",
+            name="ck_event_deadline_not_after_ends_at",
+        ),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    is_sample: bool = Field(default=False)
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc, sa_type=sa.DateTime(timezone=True)
+    )
+    comments: list[Comment] = Relationship(back_populates="event", cascade_delete=True)
+
+
+class EventPublic(EventBase):
+    id: uuid.UUID
+    is_sample: bool = False
+    created_at: datetime
+
+
+class EventsPublic(SQLModel):
+    data: list[EventPublic]
+    count: int
+
+
+class CommentBase(SQLModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    nickname: str = Field(min_length=1, max_length=30)
+    content: str = Field(min_length=1, max_length=500)
+
+
+class CommentCreate(CommentBase):
+    pass
+
+
+class Comment(CommentBase, table=True):
+    __table_args__ = (
+        sa.Index("ix_comment_event_id_created_at", "event_id", "created_at"),
+    )
+
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    event_id: uuid.UUID = Field(foreign_key="event.id", nullable=False, ondelete="CASCADE")
+    created_at: datetime = Field(
+        default_factory=get_datetime_utc, sa_type=sa.DateTime(timezone=True)
+    )
+    event: Event | None = Relationship(back_populates="comments")
+
+
+class CommentPublic(CommentBase):
+    id: uuid.UUID
+    event_id: uuid.UUID
+    created_at: datetime
+
+
+class CommentsPublic(SQLModel):
+    data: list[CommentPublic]
+    count: int
+
 
 
 # Generic message

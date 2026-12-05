@@ -5,6 +5,13 @@ export type ClientOptions = {
 };
 
 /**
+ * AudienceScope
+ *
+ * 活动面向对象。
+ */
+export type AudienceScope = 'all' | 'college' | 'grade';
+
+/**
  * Body_login-login_access_token
  */
 export type Body_login_login_access_token = {
@@ -32,6 +39,191 @@ export type Body_login_login_access_token = {
      * Client Secret
      */
     client_secret?: string | null;
+};
+
+/**
+ * CommentCreate
+ */
+export type CommentCreate = {
+    /**
+     * Nickname
+     */
+    nickname: string;
+    /**
+     * Content
+     */
+    content: string;
+};
+
+/**
+ * CommentPublic
+ */
+export type CommentPublic = {
+    /**
+     * Nickname
+     */
+    nickname: string;
+    /**
+     * Content
+     */
+    content: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Event Id
+     */
+    event_id: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * CommentsPublic
+ */
+export type CommentsPublic = {
+    /**
+     * Data
+     */
+    data: Array<CommentPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * EventCreate
+ */
+export type EventCreate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Summary
+     */
+    summary?: string | null;
+    /**
+     * Description
+     */
+    description: string;
+    event_type: EventType;
+    publisher_type: PublisherType;
+    /**
+     * Publisher Name
+     */
+    publisher_name: string;
+    audience_scope?: AudienceScope;
+    /**
+     * Audience Text
+     */
+    audience_text?: string | null;
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Ends At
+     */
+    ends_at: string;
+    /**
+     * Registration Deadline
+     */
+    registration_deadline: string;
+    /**
+     * Location
+     */
+    location?: string | null;
+    /**
+     * Link
+     */
+    link?: string | null;
+};
+
+/**
+ * EventPublic
+ */
+export type EventPublic = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Summary
+     */
+    summary?: string | null;
+    /**
+     * Description
+     */
+    description: string;
+    event_type: EventType;
+    publisher_type: PublisherType;
+    /**
+     * Publisher Name
+     */
+    publisher_name: string;
+    audience_scope?: AudienceScope;
+    /**
+     * Audience Text
+     */
+    audience_text?: string | null;
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Ends At
+     */
+    ends_at: string;
+    /**
+     * Registration Deadline
+     */
+    registration_deadline: string;
+    /**
+     * Location
+     */
+    location?: string | null;
+    /**
+     * Link
+     */
+    link?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Sample
+     */
+    is_sample?: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+};
+
+/**
+ * EventType
+ *
+ * 活动类型；存 VARCHAR，避免 PostgreSQL 原生 enum 的迁移坑（D7）。
+ */
+export type EventType = 'lecture' | 'contest' | 'club' | 'volunteer' | 'sports' | 'other';
+
+/**
+ * EventsPublic
+ */
+export type EventsPublic = {
+    /**
+     * Data
+     */
+    data: Array<EventPublic>;
+    /**
+     * Count
+     */
+    count: number;
 };
 
 /**
@@ -157,6 +349,13 @@ export type PrivateUserCreate = {
      */
     is_verified?: boolean;
 };
+
+/**
+ * PublisherType
+ *
+ * 发布者类型。
+ */
+export type PublisherType = 'college' | 'organization' | 'individual';
 
 /**
  * Token
@@ -920,6 +1119,183 @@ export type itemsUpdateItemResponses = {
 };
 
 export type itemsUpdateItemResponse = itemsUpdateItemResponses[keyof itemsUpdateItemResponses];
+
+export type eventsReadEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Event Type
+         */
+        event_type?: EventType | null;
+        /**
+         * Publisher Type
+         */
+        publisher_type?: PublisherType | null;
+        /**
+         * Audience Scope
+         */
+        audience_scope?: AudienceScope | null;
+        /**
+         * From
+         */
+        from?: string | null;
+        /**
+         * To
+         */
+        to?: string | null;
+        /**
+         * Sort
+         */
+        sort?: 'start_asc' | 'deadline_asc';
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/events/';
+};
+
+export type eventsReadEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsReadEventsError = eventsReadEventsErrors[keyof eventsReadEventsErrors];
+
+export type eventsReadEventsResponses = {
+    /**
+     * Successful Response
+     */
+    200: EventsPublic;
+};
+
+export type eventsReadEventsResponse = eventsReadEventsResponses[keyof eventsReadEventsResponses];
+
+export type eventsCreateEventData = {
+    body: EventCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/events/';
+};
+
+export type eventsCreateEventErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsCreateEventError = eventsCreateEventErrors[keyof eventsCreateEventErrors];
+
+export type eventsCreateEventResponses = {
+    /**
+     * Successful Response
+     */
+    201: EventPublic;
+};
+
+export type eventsCreateEventResponse = eventsCreateEventResponses[keyof eventsCreateEventResponses];
+
+export type eventsReadEventData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{event_id}';
+};
+
+export type eventsReadEventErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsReadEventError = eventsReadEventErrors[keyof eventsReadEventErrors];
+
+export type eventsReadEventResponses = {
+    /**
+     * Successful Response
+     */
+    200: EventPublic;
+};
+
+export type eventsReadEventResponse = eventsReadEventResponses[keyof eventsReadEventResponses];
+
+export type eventsReadEventCommentsData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{event_id}/comments/';
+};
+
+export type eventsReadEventCommentsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsReadEventCommentsError = eventsReadEventCommentsErrors[keyof eventsReadEventCommentsErrors];
+
+export type eventsReadEventCommentsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CommentsPublic;
+};
+
+export type eventsReadEventCommentsResponse = eventsReadEventCommentsResponses[keyof eventsReadEventCommentsResponses];
+
+export type eventsCreateCommentData = {
+    body: CommentCreate;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{event_id}/comments/';
+};
+
+export type eventsCreateCommentErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsCreateCommentError = eventsCreateCommentErrors[keyof eventsCreateCommentErrors];
+
+export type eventsCreateCommentResponses = {
+    /**
+     * Successful Response
+     */
+    201: CommentPublic;
+};
+
+export type eventsCreateCommentResponse = eventsCreateCommentResponses[keyof eventsCreateCommentResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;
