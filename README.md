@@ -40,6 +40,22 @@
 
 内置 12 条示例活动与 6 条评论（标题带「示例｜」前缀、`is_sample` 标记，页面显示「示例」角标），与真实发布共用同一条时间轴。
 
+## 界面
+
+截图来自生产构建（`cd frontend && bun run build` 后由 `bun run preview` 提供），视口 1280×900。
+
+| 时间轴（核心） | 全部活动 |
+|---|---|
+| ![时间轴](docs/screenshots/timeline.png) | ![全部活动](docs/screenshots/events.png) |
+
+| 发布活动 | 活动详情与评论 |
+|---|---|
+| ![发布活动](docs/screenshots/publish.png) | ![活动详情](docs/screenshots/event-detail.png) |
+
+窄屏（390px）下时间轴改为横向滚动：
+
+![移动端时间轴](docs/screenshots/timeline-mobile.png)
+
 ## 技术栈
 
 | 层 | 选型 |
@@ -112,7 +128,7 @@ cd backend
 uv run bash scripts/test.sh
 ```
 
-覆盖活动列表的搜索/筛选/排序/分页与区间重叠、详情 404、创建校验、评论读写等；需要 `db` 容器已启动。当前共 68 个用例通过。
+覆盖活动列表的搜索/筛选/排序/分页与区间重叠、详情 404、创建校验、评论读写等；需要 `db` 容器已启动。当前共 68 个用例通过，覆盖率 87%。
 
 ### 前端类型检查与构建
 
@@ -136,11 +152,11 @@ bun run lint                        # 前端（biome，项目根目录执行）
 bun run test
 ```
 
-覆盖三条核心链路：发布活动、搜索筛选、发表评论（详见 `frontend/tests/`）。
+覆盖三条核心链路：发布活动、搜索筛选、发表评论，另有一条首页冒烟用例；当前 4 条用例全部通过。WSL 下首次运行若报缺 `libnspr4.so` / `libnss3.so`，先 `sudo apt install libnspr4 libnss3`，或按 [docs/测试记录.md](./docs/测试记录.md) 第 2 节用 `LD_LIBRARY_PATH` 指向解包到本地的库。
 
 ### 测试记录
 
-逐条人工验证记录（环境、步骤、结果）见 [docs/测试记录.md](./docs/测试记录.md)。
+逐条人工验证记录（环境、命令、结果、截图）见 [docs/测试记录.md](./docs/测试记录.md)。
 
 ## 目录结构
 
@@ -155,7 +171,7 @@ shike/
 │   ├── src/lib/               # 日期、枚举元数据、URL 解析等纯函数
 │   ├── src/routes/            # / 时间轴、/events、/events/$eventId、/publish
 │   └── src/client/            # 由 OpenAPI 生成的接口客户端
-├── docs/               # 任务书、项目规划、测试记录
+├── docs/               # 任务书、项目规划、测试记录、截图
 └── compose.yml         # 本地 PostgreSQL / Mailpit
 ```
 
