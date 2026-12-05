@@ -33,4 +33,6 @@ app.add_middleware(
 )
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
-app.frontend("/", directory=FRONTEND_DIR)
+# 单端口部署时深链接（/events/{id}、/publish）要回退到 index.html 再交给前端路由，
+# 否则刷新详情页会拿到静态目录的 404。
+app.frontend("/", directory=FRONTEND_DIR, fallback="index.html")
