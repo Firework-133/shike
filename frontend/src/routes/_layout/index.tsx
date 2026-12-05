@@ -149,11 +149,7 @@ function TimelinePage() {
         </div>
       ) : (
         <div className="overflow-x-auto pb-1">
-          <MonthTimeline
-            month={activeMonth}
-            events={events}
-            now={now}
-          />
+          <MonthTimeline month={activeMonth} events={events} now={now} />
         </div>
       )}
 
