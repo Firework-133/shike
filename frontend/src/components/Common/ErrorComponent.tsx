@@ -1,27 +1,22 @@
 import { Link } from "@tanstack/react-router"
+
 import { Button } from "@/components/ui/button"
 
 const ErrorComponent = () => {
   return (
     <div
-      className="flex min-h-screen items-center justify-center flex-col p-4"
+      className="flex min-h-screen flex-col items-center justify-center gap-4 p-6"
       data-testid="error-component"
     >
-      <div className="flex items-center z-10">
-        <div className="flex flex-col ml-4 items-center justify-center p-4">
-          <span className="text-6xl md:text-8xl font-bold leading-none mb-4">
-            Error
-          </span>
-          <span className="text-2xl font-bold mb-2">Oops!</span>
-        </div>
-      </div>
-
-      <p className="text-lg text-muted-foreground mb-4 text-center z-10">
-        Something went wrong. Please try again.
+      <p className="font-mono text-5xl font-semibold tabular-nums text-cinnabar">
+        出错了
       </p>
-      <Link to="/">
-        <Button>Go Home</Button>
-      </Link>
+      <p className="max-w-sm text-center text-muted-foreground">
+        页面加载时出了点问题，请刷新或稍后再试。
+      </p>
+      <Button asChild className="mt-2">
+        <Link to="/">回到时间轴</Link>
+      </Button>
     </div>
   )
 }

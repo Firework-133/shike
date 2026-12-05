@@ -1,29 +1,23 @@
 import { Link } from "@tanstack/react-router"
+
 import { Button } from "@/components/ui/button"
 
 const NotFound = () => {
   return (
     <div
-      className="flex min-h-screen items-center justify-center flex-col p-4"
+      className="flex min-h-screen flex-col items-center justify-center gap-4 p-6"
       data-testid="not-found"
     >
-      <div className="flex items-center z-10">
-        <div className="flex flex-col ml-4 items-center justify-center p-4">
-          <span className="text-6xl md:text-8xl font-bold leading-none mb-4">
-            404
-          </span>
-          <span className="text-2xl font-bold mb-2">Oops!</span>
-        </div>
-      </div>
-
-      <p className="text-lg text-muted-foreground mb-4 text-center z-10">
-        The page you are looking for was not found.
+      <p className="font-mono text-5xl font-semibold tabular-nums text-ink-teal">
+        404
       </p>
-      <div className="z-10">
-        <Link to="/">
-          <Button className="mt-4">Go Back</Button>
-        </Link>
-      </div>
+      <p className="text-lg font-medium">页面不存在</p>
+      <p className="max-w-sm text-center text-muted-foreground">
+        你访问的页面可能已被删除，或者链接有误。
+      </p>
+      <Button asChild className="mt-2">
+        <Link to="/">回到时间轴</Link>
+      </Button>
     </div>
   )
 }

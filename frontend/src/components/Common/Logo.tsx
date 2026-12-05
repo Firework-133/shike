@@ -1,60 +1,60 @@
 import { Link } from "@tanstack/react-router"
 
-import { useTheme } from "@/components/theme-provider"
 import { cn } from "@/lib/utils"
-import icon from "/assets/images/fastapi-icon.svg"
-import iconLight from "/assets/images/fastapi-icon-light.svg"
-import logo from "/assets/images/fastapi-logo.svg"
-import logoLight from "/assets/images/fastapi-logo-light.svg"
 
 interface LogoProps {
-  variant?: "full" | "icon" | "responsive"
   className?: string
   asLink?: boolean
 }
 
-export function Logo({
-  variant = "full",
-  className,
-  asLink = true,
-}: LogoProps) {
-  const { resolvedTheme } = useTheme()
-  const isDark = resolvedTheme === "dark"
-
-  const fullLogo = isDark ? logoLight : logo
-  const iconLogo = isDark ? iconLight : icon
-
-  const content =
-    variant === "responsive" ? (
-      <>
-        <img
-          src={fullLogo}
-          alt="FastAPI"
-          className={cn(
-            "h-6 w-auto group-data-[collapsible=icon]:hidden",
-            className,
-          )}
-        />
-        <img
-          src={iconLogo}
-          alt="FastAPI"
-          className={cn(
-            "size-5 hidden group-data-[collapsible=icon]:block",
-            className,
-          )}
-        />
-      </>
-    ) : (
-      <img
-        src={variant === "full" ? fullLogo : iconLogo}
-        alt="FastAPI"
-        className={cn(variant === "full" ? "h-6 w-auto" : "size-5", className)}
+// 临时标识：横线是时间轴，两短刻度是「刻」，实心点是「拾」起的那一刻。正式 Logo 见 PLAN §6.5。
+function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 24"
+      aria-hidden="true"
+      className={className}
+      fill="none"
+    >
+      <path
+        d="M3 15h26"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
       />
-    )
+      <path
+        d="M9 8v12M16 10.5v7"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle cx="25" cy="15" r="3.2" fill="currentColor" />
+    </svg>
+  )
+}
+
+export function Logo({ className, asLink = true }: LogoProps) {
+  const content = (
+    <span className={cn("inline-flex items-baseline gap-2", className)}>
+      <LogoMark className="h-5 w-7 self-center text-ink-teal" />
+      <span className="flex items-baseline gap-1.5">
+        <span className="text-lg font-semibold tracking-[0.18em] text-foreground">
+          拾刻
+        </span>
+        <span className="text-[10px] font-medium tracking-[0.32em] text-ink-soft">
+          SHIKE
+        </span>
+      </span>
+    </span>
+  )
 
   if (!asLink) {
     return content
   }
 
-  return <Link to="/">{content}</Link>
+  return (
+    <Link to="/" className="inline-flex items-center">
+      {content}
+    </Link>
+  )
 }
