@@ -2,6 +2,8 @@
 !.vscode/extensions.json
 node_modules/
 backend/app/frontend/
+# uv 工作区根目录的虚拟环境
+.venv/
 /test-results/
 /playwright-report/
 /blob-report/
