@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
-import { type EventCreate, EventsService } from "@/client"
+import { type EventCreate, type EventPublic, EventsService } from "@/client"
 import {
   Form,
   FormControl,
@@ -125,17 +125,40 @@ function createDefaultValues(): PublishFormValues {
   }
 }
 
+/** 编辑模式把已有活动填回表单；时间用沪时区换算成 datetime-local 需要的本地字符串。 */
+function eventToFormValues(event: EventPublic): PublishFormValues {
+  return {
+    title: event.title,
+    summary: event.summary ?? "",
+    description: event.description,
+    event_type: event.event_type,
+    publisher_type: event.publisher_type,
+    publisher_name: event.publisher_name,
+    audience_scope: event.audience_scope ?? "all",
+    audience_text: event.audience_text ?? "",
+    starts_at: toDatetimeLocal(new Date(event.starts_at)),
+    ends_at: toDatetimeLocal(new Date(event.ends_at)),
+    registration_deadline: toDatetimeLocal(
+      new Date(event.registration_deadline),
+    ),
+    location: event.location ?? "",
+    link: event.link ?? "",
+  }
+}
+
 const textareaClassName =
   "min-h-40 w-full min-w-0 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition-[color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20"
 
-export function PublishForm() {
+/** 传 event 即进入编辑模式，不传则保持原来的新建流程。 */
+export function PublishForm({ event }: { event?: EventPublic }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
+  const isEditing = Boolean(event)
 
   const form = useForm<PublishFormValues>({
     resolver: zodResolver(publishSchema),
-    defaultValues: createDefaultValues(),
+    defaultValues: event ? eventToFormValues(event) : createDefaultValues(),
     mode: "onTouched",
   })
 
@@ -145,8 +168,9 @@ export function PublishForm() {
     name: "audience_scope",
   })
 
-  const createEventMutation = useMutation({
+  const saveEventMutation = useMutation({
     mutationFn: async (values: PublishFormValues) => {
+      // 编辑与新建提交同一份完整字段，避免 PATCH 缺字段时被清空。
       const payload: EventCreate = {
         title: values.title.trim(),
         summary: optionalText(values.summary),
@@ -165,16 +189,23 @@ export function PublishForm() {
         location: optionalText(values.location),
         link: optionalText(values.link),
       }
+      if (event) {
+        const response = await EventsService.updateEvent({
+          body: payload,
+          path: { event_id: event.id },
+        })
+        return response.data
+      }
       const response = await EventsService.createEvent({ body: payload })
       return response.data
     },
-    onSuccess: (created) => {
-      showSuccessToast("发布成功")
-      // 新活动会进入时间轴和列表，统一标记失效，回到对应页面时重新拉取。
+    onSuccess: (saved) => {
+      showSuccessToast(isEditing ? "修改已保存" : "发布成功")
+      // 活动内容和列表都变了，统一标记失效，回到对应页面时重新拉取。
       void queryClient.invalidateQueries()
       navigate({
         to: "/events/$eventId",
-        params: { eventId: created.id },
+        params: { eventId: saved.id },
       })
     },
     onError: (error) => {
@@ -183,8 +214,8 @@ export function PublishForm() {
   })
 
   const onSubmit = (values: PublishFormValues) => {
-    if (createEventMutation.isPending) return
-    createEventMutation.mutate(values)
+    if (saveEventMutation.isPending) return
+    saveEventMutation.mutate(values)
   }
 
   return (
@@ -478,14 +509,22 @@ export function PublishForm() {
 
         <div className="flex flex-col gap-4 border-t border-border pt-6 md:flex-row md:items-center md:justify-between">
           <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
-            发布后立即出现在时间轴上；示例数据与真实发布不加区分。
+            {isEditing
+              ? "保存后立即更新到时间轴与活动详情；示例数据与真实活动不加区分。"
+              : "发布后立即出现在时间轴上；示例数据与真实发布不加区分。"}
           </p>
           <LoadingButton
             type="submit"
-            loading={createEventMutation.isPending}
+            loading={saveEventMutation.isPending}
             className="bg-ink-teal text-white hover:bg-ink-teal/90 md:min-w-32"
           >
-            {createEventMutation.isPending ? "正在发布…" : "发布活动"}
+            {saveEventMutation.isPending
+              ? isEditing
+                ? "正在保存…"
+                : "正在发布…"
+              : isEditing
+                ? "保存修改"
+                : "发布活动"}
           </LoadingButton>
         </div>
       </form>

@@ -1,13 +1,23 @@
-import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import type { AxiosError } from "axios"
-import type { ReactNode } from "react"
+import { type ReactNode, useState } from "react"
 
 import { EventsService } from "@/client"
 import { CommentSection } from "@/components/Events/CommentSection"
 import { StatusBadge } from "@/components/Events/StatusBadge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useAuth } from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
 import {
   formatDateTime,
   formatEventRange,
@@ -21,6 +31,7 @@ import {
   type PublisherTypeValue,
 } from "@/lib/eventMeta"
 import { cn } from "@/lib/utils"
+import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/events/$eventId")({
   component: EventDetailPage,
@@ -57,6 +68,11 @@ function BadgePill({
 
 function EventDetailPage() {
   const { eventId } = Route.useParams()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const eventQuery = useQuery({
     queryKey: ["event", eventId],
@@ -68,6 +84,23 @@ function EventDetailPage() {
     },
     // 默认重试 3 次会让 404 兜底晚好几秒才出现，这里只对临时故障重试一次
     retry: (failureCount, error) => !isEventMissing(error) && failureCount < 1,
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await EventsService.deleteEvent({ path: { event_id: eventId } })
+    },
+    onSuccess: () => {
+      showSuccessToast("活动已删除")
+      setConfirmOpen(false)
+      // 活动已经不存在，详情缓存直接移除，避免返回时闪出旧内容。
+      queryClient.removeQueries({ queryKey: ["event", eventId] })
+      void queryClient.invalidateQueries()
+      void navigate({ to: "/my-events" })
+    },
+    onError: (error) => {
+      handleError.call(showErrorToast, error)
+    },
   })
 
   if (eventQuery.isPending) {
@@ -87,6 +120,8 @@ function EventDetailPage() {
   }
 
   const event = eventQuery.data
+  // 超管可以管理任何活动，普通用户只能管理自己发布的。
+  const canManage = user?.id === event.owner_id || Boolean(user?.is_superuser)
   const typeMeta =
     EVENT_TYPE_META[event.event_type as EventTypeValue] ?? EVENT_TYPE_META.other
   const publisherMeta =
@@ -122,9 +157,28 @@ function EventDetailPage() {
             </BadgePill>
           )}
         </div>
-        <h1 className="text-balance break-words text-3xl font-semibold tracking-tight text-ink md:text-4xl">
-          {event.title}
-        </h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h1 className="min-w-0 flex-1 text-balance break-words text-3xl font-semibold tracking-tight text-ink md:text-4xl">
+            {event.title}
+          </h1>
+          {canManage && (
+            <div className="flex shrink-0 items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to="/events/$eventId/edit" params={{ eventId: event.id }}>
+                  编辑
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-cinnabar hover:text-cinnabar"
+                onClick={() => setConfirmOpen(true)}
+              >
+                删除
+              </Button>
+            </div>
+          )}
+        </div>
         {event.summary && (
           <p className="text-base leading-relaxed text-ink-soft">
             {event.summary}
@@ -195,6 +249,33 @@ function EventDetailPage() {
       <div className="border-t border-rule pt-8">
         <CommentSection eventId={event.id} />
       </div>
+
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>删除这个活动？</DialogTitle>
+            <DialogDescription>
+              「{event.title}」删除后无法恢复，活动详情与评论也会一并删除。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmOpen(false)}
+              disabled={deleteMutation.isPending}
+            >
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => deleteMutation.mutate()}
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? "删除中…" : "删除"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </article>
   )
 }
