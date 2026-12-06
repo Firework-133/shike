@@ -1,24 +1,25 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { type FormEvent, useState } from "react"
 
 import { EventsService } from "@/client"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { Skeleton } from "@/components/ui/skeleton"
+import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { formatDateTime, relativeDay } from "@/lib/datetime"
 import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 
-const NICKNAME_MAX_LENGTH = 30
 const CONTENT_MAX_LENGTH = 500
 
 /** 评论是弱实体，只挂在当前活动下；列表最新在前由后端排序，发完评论只需刷新本活动的评论 */
 export function CommentSection({ eventId }: { eventId: string }) {
+  const { user, isAuthenticated, isBootstrapping } = useAuth()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const queryClient = useQueryClient()
-  const [nickname, setNickname] = useState("")
   const [content, setContent] = useState("")
 
   const commentsQuery = useQuery({
@@ -34,7 +35,7 @@ export function CommentSection({ eventId }: { eventId: string }) {
   })
 
   const createComment = useMutation({
-    mutationFn: async (draft: { nickname: string; content: string }) => {
+    mutationFn: async (draft: { content: string }) => {
       const response = await EventsService.createComment({
         path: { event_id: eventId },
         body: draft,
@@ -43,28 +44,31 @@ export function CommentSection({ eventId }: { eventId: string }) {
     },
     onSuccess: () => {
       showSuccessToast("评论已发布")
-      setNickname("")
       setContent("")
       queryClient.invalidateQueries({ queryKey: ["comments", eventId] })
     },
+    // 401 已由全局拦截器统一跳转登录页，这里只兜底展示服务端返回的错误
     onError: (error) => handleError.call(showErrorToast, error),
   })
 
-  const trimmedNickname = nickname.trim()
   const trimmedContent = content.trim()
-  const canSubmit = trimmedNickname.length > 0 && trimmedContent.length > 0
+  const canSubmit = trimmedContent.length > 0
 
   const handleSubmit = (submitEvent: FormEvent<HTMLFormElement>) => {
     submitEvent.preventDefault()
     if (!canSubmit || createComment.isPending) return
-    createComment.mutate({
-      nickname: trimmedNickname,
-      content: trimmedContent,
-    })
+    createComment.mutate({ content: trimmedContent })
   }
 
   const comments = commentsQuery.data?.data ?? []
   const count = commentsQuery.data?.count ?? comments.length
+
+  // 昵称是发表时的快照，由服务端按 full_name（空则邮箱前缀）生成，前端只展示不提交
+  const nickname = user
+    ? user.full_name?.trim() || user.email.split("@")[0]
+    : ""
+  // 用 window.location 而不是路由 match，登录后能回到含 query 的当前详情页
+  const currentPath = window.location.pathname + window.location.search
 
   return (
     <section className="space-y-5" aria-labelledby="comments-heading">
@@ -121,51 +125,74 @@ export function CommentSection({ eventId }: { eventId: string }) {
         </ul>
       )}
 
-      <form
-        onSubmit={handleSubmit}
-        className="space-y-3 rounded-lg border border-border bg-card p-4"
-      >
-        <Input
-          value={nickname}
-          onChange={(changeEvent) => setNickname(changeEvent.target.value)}
-          maxLength={NICKNAME_MAX_LENGTH}
-          placeholder="你的昵称"
-          aria-label="昵称"
-          name="nickname"
-        />
-        <div className="relative">
-          <textarea
-            value={content}
-            onChange={(changeEvent) => setContent(changeEvent.target.value)}
-            maxLength={CONTENT_MAX_LENGTH}
-            rows={3}
-            placeholder="说点什么…"
-            aria-label="评论内容"
-            name="content"
-            className="w-full resize-y rounded-md border border-input bg-transparent px-3 pt-2 pb-7 text-sm leading-relaxed shadow-xs outline-none transition-[color,box-shadow] duration-150 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          />
-          <span
-            className={cn(
-              "pointer-events-none absolute right-3 bottom-2.5 text-[11px] tabular-nums",
-              content.length >= CONTENT_MAX_LENGTH
-                ? "text-cinnabar"
-                : "text-muted-foreground",
-            )}
-          >
-            {content.length}/{CONTENT_MAX_LENGTH}
-          </span>
+      {/* 有 token 时先探测当前用户，探测完再决定显示表单还是登录引导，避免闪一下未登录提示 */}
+      {isBootstrapping ? (
+        <div
+          className="space-y-3 rounded-lg border border-border bg-card p-4"
+          aria-busy="true"
+        >
+          <Skeleton className="h-8 w-44" />
+          <Skeleton className="h-20 w-full" />
         </div>
-        <div className="flex justify-end">
-          <LoadingButton
-            type="submit"
-            loading={createComment.isPending}
-            disabled={!canSubmit}
-            className="bg-ink-teal text-white hover:bg-ink-teal/90"
-          >
-            发表评论
-          </LoadingButton>
+      ) : isAuthenticated && user ? (
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-3 rounded-lg border border-border bg-card p-4"
+        >
+          <div className="flex items-center gap-2.5">
+            <Avatar className="size-7" aria-hidden="true">
+              <AvatarFallback className="bg-ink-teal text-[11px] font-medium text-white">
+                {nickname.slice(0, 1)}
+              </AvatarFallback>
+            </Avatar>
+            <p className="text-sm text-ink-soft">
+              以 <span className="font-medium text-ink">{nickname}</span>{" "}
+              的身份评论
+            </p>
+          </div>
+          <div className="relative">
+            <textarea
+              value={content}
+              onChange={(changeEvent) => setContent(changeEvent.target.value)}
+              maxLength={CONTENT_MAX_LENGTH}
+              rows={3}
+              placeholder="说点什么…"
+              aria-label="评论内容"
+              name="content"
+              className="w-full resize-y rounded-md border border-input bg-transparent px-3 pt-2 pb-7 text-sm leading-relaxed shadow-xs outline-none transition-[color,box-shadow] duration-150 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            />
+            <span
+              className={cn(
+                "pointer-events-none absolute right-3 bottom-2.5 text-[11px] tabular-nums",
+                content.length >= CONTENT_MAX_LENGTH
+                  ? "text-cinnabar"
+                  : "text-muted-foreground",
+              )}
+            >
+              {content.length}/{CONTENT_MAX_LENGTH}
+            </span>
+          </div>
+          <div className="flex justify-end">
+            <LoadingButton
+              type="submit"
+              loading={createComment.isPending}
+              disabled={!canSubmit}
+              className="bg-ink-teal text-white hover:bg-ink-teal/90"
+            >
+              发表评论
+            </LoadingButton>
+          </div>
+        </form>
+      ) : (
+        <div className="rounded-lg border border-dashed border-border bg-card p-6 text-center">
+          <p className="text-sm text-ink-soft">登录后可以发表评论</p>
+          <Button asChild variant="outline" className="mt-3">
+            <Link to="/login" search={{ redirect: currentPath }}>
+              去登录
+            </Link>
+          </Button>
         </div>
-      </form>
+      )}
     </section>
   )
 }
