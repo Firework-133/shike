@@ -198,6 +198,34 @@ class EventCreate(EventBase):
     pass
 
 
+class EventUpdate(SQLModel):
+    """部分更新：字段全部可选；时间关系要等合并进原记录后才校验。"""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    summary: str | None = Field(default=None, max_length=200)
+    description: str | None = Field(default=None, min_length=1, max_length=5000)
+    event_type: EventType | None = None
+    publisher_type: PublisherType | None = None
+    publisher_name: str | None = Field(default=None, min_length=1, max_length=60)
+    audience_scope: AudienceScope | None = None
+    audience_text: str | None = Field(default=None, max_length=60)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    registration_deadline: datetime | None = None
+    location: str | None = Field(default=None, max_length=120)
+    link: HttpUrl | None = Field(default=None, max_length=500)
+
+    @field_validator("starts_at", "ends_at", "registration_deadline", mode="after")
+    @classmethod
+    def _assume_utc(cls, value: datetime | None) -> datetime | None:
+        # 与创建校验保持一致：不带时区的输入按 UTC 处理
+        if value is None:
+            return None
+        return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
 class Event(EventBase, table=True):
     __table_args__ = (
         sa.CheckConstraint(
@@ -210,6 +238,9 @@ class Event(EventBase, table=True):
     )
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    owner_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL", index=True
+    )
     is_sample: bool = Field(default=False)
     created_at: datetime = Field(
         default_factory=get_datetime_utc, sa_type=sa.DateTime(timezone=True)
@@ -219,6 +250,7 @@ class Event(EventBase, table=True):
 
 class EventPublic(EventBase):
     id: uuid.UUID
+    owner_id: uuid.UUID | None = None
     is_sample: bool = False
     created_at: datetime
 
@@ -235,8 +267,11 @@ class CommentBase(SQLModel):
     content: str = Field(min_length=1, max_length=500)
 
 
-class CommentCreate(CommentBase):
-    pass
+class CommentCreate(SQLModel):
+    # 昵称由服务端按登录身份写入，客户端只提交内容
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    content: str = Field(min_length=1, max_length=500)
 
 
 class Comment(CommentBase, table=True):
@@ -246,6 +281,9 @@ class Comment(CommentBase, table=True):
 
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     event_id: uuid.UUID = Field(foreign_key="event.id", nullable=False, ondelete="CASCADE")
+    user_id: uuid.UUID | None = Field(
+        default=None, foreign_key="user.id", ondelete="SET NULL", index=True
+    )
     created_at: datetime = Field(
         default_factory=get_datetime_utc, sa_type=sa.DateTime(timezone=True)
     )
@@ -255,6 +293,7 @@ class Comment(CommentBase, table=True):
 class CommentPublic(CommentBase):
     id: uuid.UUID
     event_id: uuid.UUID
+    user_id: uuid.UUID | None = None
     created_at: datetime
 
 

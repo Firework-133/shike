@@ -16,6 +16,11 @@ from app.models import TokenPayload, User
 reusable_oauth2 = OAuth2PasswordBearer(
     tokenUrl=f"{settings.API_V1_STR}/login/access-token"
 )
+# 模板的 OAuth2PasswordBearer 在缺 token 时抛英文 401；写接口要统一成中文
+# 「请先登录」，所以另建一个 auto_error=False 的实例，把两种情况都收进 require_user。
+optional_reusable_oauth2 = OAuth2PasswordBearer(
+    tokenUrl=f"{settings.API_V1_STR}/login/access-token", auto_error=False
+)
 
 
 def get_db() -> Generator[Session]:
@@ -55,3 +60,24 @@ def get_current_active_superuser(current_user: CurrentUser) -> User:
             status_code=403, detail="The user doesn't have enough privileges"
         )
     return current_user
+
+
+OptionalTokenDep = Annotated[str | None, Depends(optional_reusable_oauth2)]
+
+
+def require_user(session: SessionDep, token: OptionalTokenDep) -> User:
+    """写接口的登录依赖：缺 token、token 失效或用户不存在都按未登录处理。"""
+    unauthorized = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="请先登录",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    if not token:
+        raise unauthorized
+    try:
+        return get_current_user(session=session, token=token)
+    except HTTPException:
+        raise unauthorized from None
+
+
+RequiredUser = Annotated[User, Depends(require_user)]

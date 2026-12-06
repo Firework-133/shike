@@ -11,6 +11,7 @@ from app.models import (
     Comment,
     Event,
     EventType,
+    EventUpdate,
     Item,
     ItemCreate,
     PublisherType,
@@ -83,6 +84,7 @@ def create_item(*, session: Session, item_in: ItemCreate, owner_id: uuid.UUID) -
 
 def _event_conditions(
     *,
+    owner_id: uuid.UUID | None,
     q: str | None,
     event_type: EventType | None,
     publisher_type: PublisherType | None,
@@ -91,6 +93,8 @@ def _event_conditions(
     range_to: datetime | None,
 ) -> list[Any]:
     conditions: list[Any] = []
+    if owner_id is not None:
+        conditions.append(col(Event.owner_id) == owner_id)
     if q:
         pattern = f"%{q}%"
         conditions.append(
@@ -117,6 +121,7 @@ def _event_conditions(
 def get_events(
     *,
     session: Session,
+    owner_id: uuid.UUID | None = None,
     q: str | None = None,
     event_type: EventType | None = None,
     publisher_type: PublisherType | None = None,
@@ -129,6 +134,7 @@ def get_events(
 ) -> tuple[list[Event], int]:
     """按筛选条件分页查询活动，同时返回符合条件的总条数。"""
     conditions = _event_conditions(
+        owner_id=owner_id,
         q=q,
         event_type=event_type,
         publisher_type=publisher_type,
@@ -157,3 +163,24 @@ def get_comments_by_event(*, session: Session, event_id: uuid.UUID) -> list[Comm
         .order_by(col(Comment.created_at).desc())
     )
     return list(session.exec(statement).all())
+
+
+def get_event(*, session: Session, event_id: uuid.UUID) -> Event | None:
+    return session.get(Event, event_id)
+
+
+def update_event(*, session: Session, db_event: Event, event_in: EventUpdate) -> Event:
+    event_data = event_in.model_dump(exclude_unset=True)
+    # 链接列按字符串存，与创建接口一致
+    if event_data.get("link") is not None:
+        event_data["link"] = str(event_data["link"])
+    db_event.sqlmodel_update(event_data)
+    session.add(db_event)
+    session.commit()
+    session.refresh(db_event)
+    return db_event
+
+
+def delete_event(*, session: Session, db_event: Event) -> None:
+    session.delete(db_event)
+    session.commit()

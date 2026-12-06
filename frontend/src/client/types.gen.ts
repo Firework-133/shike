@@ -46,10 +46,6 @@ export type Body_login_login_access_token = {
  */
 export type CommentCreate = {
     /**
-     * Nickname
-     */
-    nickname: string;
-    /**
      * Content
      */
     content: string;
@@ -75,6 +71,10 @@ export type CommentPublic = {
      * Event Id
      */
     event_id: string;
+    /**
+     * User Id
+     */
+    user_id?: string | null;
     /**
      * Created At
      */
@@ -196,6 +196,10 @@ export type EventPublic = {
      */
     id: string;
     /**
+     * Owner Id
+     */
+    owner_id?: string | null;
+    /**
      * Is Sample
      */
     is_sample?: boolean;
@@ -211,6 +215,57 @@ export type EventPublic = {
  * 活动类型；存 VARCHAR，避免 PostgreSQL 原生 enum 的迁移坑（D7）。
  */
 export type EventType = 'lecture' | 'contest' | 'club' | 'volunteer' | 'sports' | 'other';
+
+/**
+ * EventUpdate
+ *
+ * 部分更新：字段全部可选；时间关系要等合并进原记录后才校验。
+ */
+export type EventUpdate = {
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Summary
+     */
+    summary?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    event_type?: EventType | null;
+    publisher_type?: PublisherType | null;
+    /**
+     * Publisher Name
+     */
+    publisher_name?: string | null;
+    audience_scope?: AudienceScope | null;
+    /**
+     * Audience Text
+     */
+    audience_text?: string | null;
+    /**
+     * Starts At
+     */
+    starts_at?: string | null;
+    /**
+     * Ends At
+     */
+    ends_at?: string | null;
+    /**
+     * Registration Deadline
+     */
+    registration_deadline?: string | null;
+    /**
+     * Location
+     */
+    location?: string | null;
+    /**
+     * Link
+     */
+    link?: string | null;
+};
 
 /**
  * EventsPublic
@@ -1207,6 +1262,74 @@ export type eventsCreateEventResponses = {
 
 export type eventsCreateEventResponse = eventsCreateEventResponses[keyof eventsCreateEventResponses];
 
+export type eventsReadMyEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Sort
+         */
+        sort?: 'start_asc' | 'deadline_asc';
+        /**
+         * Skip
+         */
+        skip?: number;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/api/v1/events/mine/';
+};
+
+export type eventsReadMyEventsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsReadMyEventsError = eventsReadMyEventsErrors[keyof eventsReadMyEventsErrors];
+
+export type eventsReadMyEventsResponses = {
+    /**
+     * Successful Response
+     */
+    200: EventsPublic;
+};
+
+export type eventsReadMyEventsResponse = eventsReadMyEventsResponses[keyof eventsReadMyEventsResponses];
+
+export type eventsDeleteEventData = {
+    body?: never;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{event_id}';
+};
+
+export type eventsDeleteEventErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsDeleteEventError = eventsDeleteEventErrors[keyof eventsDeleteEventErrors];
+
+export type eventsDeleteEventResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type eventsDeleteEventResponse = eventsDeleteEventResponses[keyof eventsDeleteEventResponses];
+
 export type eventsReadEventData = {
     body?: never;
     path: {
@@ -1236,6 +1359,36 @@ export type eventsReadEventResponses = {
 };
 
 export type eventsReadEventResponse = eventsReadEventResponses[keyof eventsReadEventResponses];
+
+export type eventsUpdateEventData = {
+    body: EventUpdate;
+    path: {
+        /**
+         * Event Id
+         */
+        event_id: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{event_id}';
+};
+
+export type eventsUpdateEventErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type eventsUpdateEventError = eventsUpdateEventErrors[keyof eventsUpdateEventErrors];
+
+export type eventsUpdateEventResponses = {
+    /**
+     * Successful Response
+     */
+    200: EventPublic;
+};
+
+export type eventsUpdateEventResponse = eventsUpdateEventResponses[keyof eventsUpdateEventResponses];
 
 export type eventsReadEventCommentsData = {
     body?: never;

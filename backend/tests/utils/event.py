@@ -29,9 +29,14 @@ def random_event_payload(**overrides: Any) -> dict[str, Any]:
     return payload
 
 
-def create_random_event(client: TestClient, **overrides: Any) -> dict[str, Any]:
+def create_random_event(
+    client: TestClient, headers: dict[str, str], **overrides: Any
+) -> dict[str, Any]:
+    """以指定登录身份创建一条活动，返回创建结果。"""
     response = client.post(
-        f"{settings.API_V1_STR}/events/", json=random_event_payload(**overrides)
+        f"{settings.API_V1_STR}/events/",
+        json=random_event_payload(**overrides),
+        headers=headers,
     )
     assert response.status_code == 201, response.text
     return response.json()
