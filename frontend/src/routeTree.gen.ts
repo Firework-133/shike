@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LayoutRouteImport } from './routes/_layout'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
+import { Route as LayoutLoginRouteImport } from './routes/_layout/login'
 import { Route as LayoutPublishRouteImport } from './routes/_layout/publish'
+import { Route as LayoutSignupRouteImport } from './routes/_layout/signup'
 import { Route as LayoutEventsIndexRouteImport } from './routes/_layout/events.index'
 import { Route as LayoutEventsEventIdRouteImport } from './routes/_layout/events.$eventId'
 
@@ -24,9 +26,19 @@ const LayoutIndexRoute = LayoutIndexRouteImport.update({
   path: '/',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutLoginRoute = LayoutLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutPublishRoute = LayoutPublishRouteImport.update({
   id: '/publish',
   path: '/publish',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutSignupRoute = LayoutSignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutEventsIndexRoute = LayoutEventsIndexRouteImport.update({
@@ -42,12 +54,16 @@ const LayoutEventsEventIdRoute = LayoutEventsEventIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
+  '/login': typeof LayoutLoginRoute
   '/publish': typeof LayoutPublishRoute
+  '/signup': typeof LayoutSignupRoute
   '/events/$eventId': typeof LayoutEventsEventIdRoute
   '/events/': typeof LayoutEventsIndexRoute
 }
 export interface FileRoutesByTo {
+  '/login': typeof LayoutLoginRoute
   '/publish': typeof LayoutPublishRoute
+  '/signup': typeof LayoutSignupRoute
   '/': typeof LayoutIndexRoute
   '/events/$eventId': typeof LayoutEventsEventIdRoute
   '/events': typeof LayoutEventsIndexRoute
@@ -55,20 +71,25 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_layout': typeof LayoutRouteWithChildren
+  '/_layout/login': typeof LayoutLoginRoute
   '/_layout/publish': typeof LayoutPublishRoute
+  '/_layout/signup': typeof LayoutSignupRoute
   '/_layout/': typeof LayoutIndexRoute
   '/_layout/events/$eventId': typeof LayoutEventsEventIdRoute
   '/_layout/events/': typeof LayoutEventsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/publish' | '/events/$eventId' | '/events/'
+  fullPaths:
+    '/' | '/login' | '/publish' | '/signup' | '/events/$eventId' | '/events/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/publish' | '/' | '/events/$eventId' | '/events'
+  to: '/login' | '/publish' | '/signup' | '/' | '/events/$eventId' | '/events'
   id:
     | '__root__'
     | '/_layout'
+    | '/_layout/login'
     | '/_layout/publish'
+    | '/_layout/signup'
     | '/_layout/'
     | '/_layout/events/$eventId'
     | '/_layout/events/'
@@ -94,11 +115,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutIndexRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/login': {
+      id: '/_layout/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LayoutLoginRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/publish': {
       id: '/_layout/publish'
       path: '/publish'
       fullPath: '/publish'
       preLoaderRoute: typeof LayoutPublishRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/signup': {
+      id: '/_layout/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof LayoutSignupRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/events/': {
@@ -119,14 +154,18 @@ declare module '@tanstack/react-router' {
 }
 
 interface LayoutRouteChildren {
+  LayoutLoginRoute: typeof LayoutLoginRoute
   LayoutPublishRoute: typeof LayoutPublishRoute
+  LayoutSignupRoute: typeof LayoutSignupRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
   LayoutEventsEventIdRoute: typeof LayoutEventsEventIdRoute
   LayoutEventsIndexRoute: typeof LayoutEventsIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
+  LayoutLoginRoute: LayoutLoginRoute,
   LayoutPublishRoute: LayoutPublishRoute,
+  LayoutSignupRoute: LayoutSignupRoute,
   LayoutIndexRoute: LayoutIndexRoute,
   LayoutEventsEventIdRoute: LayoutEventsEventIdRoute,
   LayoutEventsIndexRoute: LayoutEventsIndexRoute,
