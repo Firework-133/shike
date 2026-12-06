@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  useMatch,
+  useNavigate,
+} from "@tanstack/react-router"
 import type { AxiosError } from "axios"
 import { type ReactNode, useState } from "react"
 
@@ -66,7 +72,17 @@ function BadgePill({
   )
 }
 
+// 编辑页挂在 /events/$eventId 下：父级必须渲染 Outlet 子路由才有出口，
+// 而详情内容和编辑表单不该同时出现，所以命中编辑路由时只渲染子路由。
 function EventDetailPage() {
+  const editMatch = useMatch({
+    from: "/_layout/events/$eventId/edit",
+    shouldThrow: false,
+  })
+  return editMatch ? <Outlet /> : <EventDetailContent />
+}
+
+function EventDetailContent() {
   const { eventId } = Route.useParams()
   const { user } = useAuth()
   const navigate = useNavigate()
