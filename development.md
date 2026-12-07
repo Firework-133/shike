@@ -99,7 +99,13 @@ docker compose watch
 
 ## The `.env` File
 
-The tracked `.env` file contains local development defaults, passwords, and other configuration. Its hostnames use `localhost` for processes running on your machine. Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names.
+This repository tracks only the password-free `.env.example`; `.env` itself is ignored by git (see `.gitignore`). Copy the example and fill in the secret values before the first run:
+
+```bash
+cp .env.example .env
+```
+
+The example leaves `SECRET_KEY`, `POSTGRES_PASSWORD`, and `FIRST_SUPERUSER_PASSWORD` empty. Generate a random value for each one (for example `openssl rand -hex 32`) and never reuse them; the README section 「配置环境变量」 lists more commands. Hostnames use `localhost` for processes running on your machine; Docker Compose overrides hostnames such as the database and SMTP server with their Compose service names.
 
 Do not store deployment secrets in `.env`. Configure them as described in the [FastAPI Cloud deployment guide](./deployment.md) or the [Docker Compose deployment guide](./deployment-docker-compose.md).
 

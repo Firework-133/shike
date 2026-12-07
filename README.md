@@ -92,6 +92,31 @@
 - Python 3.12+ 与 [uv](https://docs.astral.sh/uv/)
 - Node.js 20+ 与 [bun](https://bun.sh)（推荐 bun 1.2+）
 
+### 配置环境变量
+
+仓库只提交不含密码的 `.env.example`；`.env` 含本地密码，已被 `.gitignore` 忽略，不会入库。首次运行先复制模板：
+
+```bash
+cp .env.example .env
+```
+
+然后编辑 `.env`，把三个密码类变量填成随机值（三者分别生成，不要复用）：
+
+| 变量 | 用途 |
+| --- | --- |
+| `SECRET_KEY` | 登录令牌的签名密钥 |
+| `POSTGRES_PASSWORD` | 本地 PostgreSQL 密码，`DATABASE_URL` 会自动引用 |
+| `FIRST_SUPERUSER_PASSWORD` | 初始超级用户密码 |
+
+生成随机密码（任选一种，缺 OpenSSL 时用第二种）：
+
+```bash
+openssl rand -hex 32
+python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+`openssl rand -hex 32` 生成 64 个字符的十六进制串；`secrets.token_urlsafe(32)` 生成约 43 个字符的 URL 安全串。填好后重启后端生效。如果复用旧的本地数据库容器，`POSTGRES_PASSWORD` 要与容器创建时一致，或 `docker compose down -v` 后重建（会清空本地数据库，示例数据可用 `python -m app.seed_demo` 重新生成）。
+
 ### 步骤
 
 1. 启动依赖服务（PostgreSQL；Mailpit 是模板遗留的邮件调试服务，本项目不发邮件）：
@@ -108,7 +133,7 @@
    uv run bash scripts/prestart.sh
    ```
 
-   `prestart.sh` 会执行数据库迁移并创建初始超级用户，邮箱与密码取自 `backend/.env`（模板默认值，仅本地演示用，部署前务必修改）；用它登录即可体验「我的发布」、编辑与删除。
+   `prestart.sh` 会执行数据库迁移并创建初始超级用户，邮箱与密码取自根目录 `.env` 的 `FIRST_SUPERUSER` / `FIRST_SUPERUSER_PASSWORD`（本地演示用，部署前务必改成强密码）；用它登录即可体验「我的发布」、编辑与删除。
 
 3. 写入示例数据（可跳过；重复执行会自动跳过，`--reset` 清空重建）：
 
@@ -190,6 +215,7 @@ shike/
 │   ├── src/routes/            # / 时间轴、/events、/events/$eventId(/edit)、/publish、/my-events、/login、/signup
 │   └── src/client/            # 由 OpenAPI 生成的接口客户端
 ├── docs/               # 任务书、项目规划、测试记录、截图
+├── .env.example        # 环境变量模板，复制为 .env 后填写密码（.env 不入库）
 └── compose.yml         # 本地 PostgreSQL / Mailpit
 ```
 
@@ -199,7 +225,7 @@ shike/
 - **示例活动没有归属账号**：示例数据的 `owner_id` 为空，普通用户只能浏览、不能编辑或删除（超级管理员可以），避免把历史数据错误归属给新用户。
 - **读接口仍公开**：`/api/v1/events/` 的浏览、搜索、详情和评论读取无需登录，写操作（发布、编辑、删除、评论）必须登录并校验归属，这是展示场景的取舍。
 - **模板遗留接口**：`/api/v1/users/`、`/api/v1/items/` 仍保留在后端（模板自带、有测试覆盖），前端已完全移除、本产品未使用；模板的邮件/找回密码能力同样未使用。
-- **模板 `.env` 未改名**：环境变量里的 `PROJECT_NAME` 仍是模板默认值；页面标题、Logo、文案均已改为「拾刻」，不影响运行。
+- **`.env` 不入库**：仓库只保存不含密码的 `.env.example`，`.env` 被 `.gitignore` 忽略；新克隆必须按上文「配置环境变量」自行创建并填随机密码，否则后端会因缺少 `SECRET_KEY` 等变量启动失败。
 - **移动端时间轴**：窄屏下时间轴横向滚动查看，尚未提供移动端专用视图。
 - **示例数据为虚构内容**：页面标注「示例」，不代表任何真实活动或组织。
 - **构建产物与数据不入库**：`backend/app/frontend`、`.venv`、`node_modules` 均在 `.gitignore` 中。

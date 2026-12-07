@@ -2,6 +2,9 @@
 !.vscode/extensions.json
 node_modules/
 backend/app/frontend/
+# 本地环境变量含密码，不入库；从 .env.example 复制后填写
+.env
+backend/.env
 # uv 工作区根目录的虚拟环境
 .venv/
 /test-results/
