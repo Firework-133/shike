@@ -48,18 +48,26 @@
 
 ### 示例数据
 
-内置 12 条示例活动与 6 条评论（标题带「示例｜」前缀、`is_sample` 标记，页面显示「示例」角标），与真实发布共用同一条时间轴。示例评论来自下面这些实体账号，可以直接登录体验评论身份（密码仅用于本地演示，公开部署前请删除这些账号或改掉密码）：
+内置 12 条示例活动与 6 条评论（标题带「示例｜」前缀、`is_sample` 标记，页面显示「示例」角标），与真实发布共用同一条时间轴。示例活动与示例评论都归属下面这些实体账号：登录任一账号，就能在「我的发布」里看到并编辑、删除自己名下的示例活动，也能以该身份发表评论。密码仅用于本地演示，公开部署前请删除这些账号或改掉密码：
 
-| 昵称 | 邮箱 | 密码 |
-| --- | --- | --- |
-| 王同学 | wang@example.com | `shike-demo-2026` |
-| 李同学 | li@example.com | `shike-demo-2026` |
-| 赵同学 | zhao@example.com | `shike-demo-2026` |
-| 桑梓学长 | sangzi@example.com | `shike-demo-2026` |
-| 摄影社 | photography@example.com | `shike-demo-2026` |
-| 陈同学 | chen@example.com | `shike-demo-2026` |
+| 账号 | 邮箱 | 密码 | 用于 |
+| --- | --- | --- | --- |
+| 王同学 | wang@example.com | `shike-demo-2026` | 评论、发布（四六级模考） |
+| 李同学 | li@example.com | `shike-demo-2026` | 评论 |
+| 赵同学 | zhao@example.com | `shike-demo-2026` | 评论 |
+| 桑梓学长 | sangzi@example.com | `shike-demo-2026` | 评论 |
+| 摄影社 | photography@example.com | `shike-demo-2026` | 评论、发布（摄影社周三外拍） |
+| 陈同学 | chen@example.com | `shike-demo-2026` | 评论、发布（数学建模校赛） |
+| 计算机学院 | cs@example.com | `shike-demo-2026` | 发布（挑战杯校内选拔赛） |
+| 人工智能学院 | ai@example.com | `shike-demo-2026` | 发布（人工智能前沿讲座） |
+| 桑梓实验室 | sangzi.lab@example.com | `shike-demo-2026` | 发布（桑梓实验室 2026 纳新） |
+| 校青年志愿者协会 | volunteer@example.com | `shike-demo-2026` | 发布（校园马拉松志愿者招募） |
+| 教务处 | jwc@example.com | `shike-demo-2026` | 发布（期末自习室延长开放） |
+| 周同学 | zhou@example.com | `shike-demo-2026` | 发布（开源软件交流会） |
+| 校红十字会 | redcross@example.com | `shike-demo-2026` | 发布（冬季献血活动） |
+| 校学生会 | union@example.com | `shike-demo-2026` | 发布（迎新晚会、跨年观影） |
 
-这些账号由 `uv run python -m app.seed_demo` 一并创建；本地已有旧示例数据时，执行 `uv run python -m app.seed_demo --reset` 重建后才能把评论关联到账号。跑后端 pytest 不会删除这些演示账号（`backend/tests/conftest.py` 已保留）。
+这些账号由 `uv run python -m app.seed_demo` 一并创建。已有旧示例数据时，直接再执行一次即可把示例活动补上发布者归属；想连评论一起重建则加 `--reset`。跑后端 pytest 不会删除这些演示账号（`backend/tests/conftest.py` 已保留）。
 
 ## 界面
 
@@ -235,7 +243,7 @@ shike/
 ## 已知问题与取舍
 
 - **账号体系是本轮例外（简化版）**：任务书原本只要求「发布时选身份」，但基线模板自带完整账号能力（`User`、JWT、注册/登录、前端鉴权），删净成本高于裁剪，所以保留了简化版账号：只用于发布、编辑、删除活动与发表评论，没有邮箱验证、找回密码和第三方登录（模板自带的邮件能力未接入）；令牌存在浏览器本地，适合校园内网或作品展示场景，不是生产级认证方案。
-- **示例活动没有归属账号**：示例数据的 `owner_id` 为空，普通用户只能浏览、不能编辑或删除（超级管理员可以），避免把历史数据错误归属给新用户。
+- **示例活动归属演示账号**：示例活动的 `owner_id` 指向上面这些演示账号，登录对应账号即可在「我的发布」里查看、编辑或删除示例活动；示例数据只用于本地演示，公开部署前请删除演示账号或改掉密码。
 - **读接口仍公开**：`/api/v1/events/` 的浏览、搜索、详情和评论读取无需登录，写操作（发布、编辑、删除、评论）必须登录并校验归属，这是展示场景的取舍。
 - **模板遗留接口**：`/api/v1/users/`、`/api/v1/items/` 仍保留在后端（模板自带、有测试覆盖），前端已完全移除、本产品未使用；模板的邮件/找回密码能力同样未使用。
 - **`.env` 不入库**：仓库只保存不含密码的 `.env.example`，`.env` 被 `.gitignore` 忽略；新克隆必须按上文「配置环境变量」自行创建并填随机密码，否则后端会因缺少 `SECRET_KEY` 等变量启动失败。旧提交历史中的 `.env` 只有模板占位值，没有真实密码。

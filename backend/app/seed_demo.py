@@ -1,7 +1,7 @@
-"""写入 PLAN §4.10 的示例活动、示例评论与示例评论账号。
+"""写入 PLAN §4.10 的示例活动、示例评论与示例账号（评论者与活动发布者）。
 
 用法：
-    uv run python -m app.seed_demo          # 已有示例数据时跳过，但会补齐示例账号
+    uv run python -m app.seed_demo          # 已有示例数据时跳过，但会补齐示例账号与活动归属
     uv run python -m app.seed_demo --reset  # 清空示例活动后重建，并把评论关联到示例账号
 """
 
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
 
-# 示例评论账号：密码仅用于本地演示，README「示例数据」一节有说明
+# 演示账号：密码仅用于本地演示，README「示例数据」一节有说明
 DEMO_USER_PASSWORD = "shike-demo-2026"
 _DEMO_USERS: tuple[tuple[str, str], ...] = (
     ("王同学", "wang@example.com"),
@@ -37,12 +37,21 @@ _DEMO_USERS: tuple[tuple[str, str], ...] = (
     ("桑梓学长", "sangzi@example.com"),
     ("摄影社", "photography@example.com"),
     ("陈同学", "chen@example.com"),
+    # 示例活动发布者账号：让示例活动也有真实归属，登录后可在「我的发布」里编辑
+    ("计算机学院", "cs@example.com"),
+    ("人工智能学院", "ai@example.com"),
+    ("桑梓实验室", "sangzi.lab@example.com"),
+    ("校青年志愿者协会", "volunteer@example.com"),
+    ("教务处", "jwc@example.com"),
+    ("周同学", "zhou@example.com"),
+    ("校红十字会", "redcross@example.com"),
+    ("校学生会", "union@example.com"),
 )
 DEMO_USER_EMAILS = tuple(email for _, email in _DEMO_USERS)
 
 
 def _ensure_demo_users(session: Session) -> dict[str, User]:
-    """按邮箱创建或复用示例账号，返回「昵称 → 账号」映射，供评论绑定。"""
+    """按邮箱创建或复用示例账号，返回「账号名 → 账号」映射，供评论与活动绑定。"""
     users: dict[str, User] = {}
     for full_name, email in _DEMO_USERS:
         user = session.exec(select(User).where(User.email == email)).first()
@@ -71,7 +80,7 @@ def _sample_event(
     description: str,
     event_type: EventType,
     publisher_type: PublisherType,
-    publisher_name: str,
+    owner: User,
     starts_at: datetime,
     ends_at: datetime,
     registration_deadline: datetime,
@@ -86,7 +95,8 @@ def _sample_event(
         description=description,
         event_type=event_type,
         publisher_type=publisher_type,
-        publisher_name=publisher_name,
+        publisher_name=owner.full_name,
+        owner_id=owner.id,
         audience_scope=audience_scope,
         audience_text=audience_text,
         starts_at=starts_at,
@@ -98,7 +108,7 @@ def _sample_event(
     )
 
 
-def _build_events(today: date) -> list[Event]:
+def _build_events(today: date, accounts: dict[str, User]) -> list[Event]:
     tomorrow = today + timedelta(days=1)
     month_end = (today.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(
         days=1
@@ -114,7 +124,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.contest,
             publisher_type=PublisherType.college,
-            publisher_name="计算机学院",
+            owner=accounts["计算机学院"],
             audience_scope=AudienceScope.college,
             audience_text="计算机学院 2024 级",
             starts_at=_at(today + timedelta(days=4), 9),
@@ -133,7 +143,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.lecture,
             publisher_type=PublisherType.college,
-            publisher_name="人工智能学院",
+            owner=accounts["人工智能学院"],
             starts_at=_at(tomorrow, 19),
             ends_at=_at(tomorrow, 20, 30),
             registration_deadline=_at(tomorrow, 12),
@@ -150,7 +160,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.club,
             publisher_type=PublisherType.organization,
-            publisher_name="桑梓实验室",
+            owner=accounts["桑梓实验室"],
             starts_at=_at(today - timedelta(days=2), 10),
             ends_at=_at(today + timedelta(days=12), 22),
             registration_deadline=_at(today + timedelta(days=9), 23, 59),
@@ -166,7 +176,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.volunteer,
             publisher_type=PublisherType.organization,
-            publisher_name="校青年志愿者协会",
+            owner=accounts["校青年志愿者协会"],
             starts_at=_at(today + timedelta(days=5), 7),
             ends_at=_at(today + timedelta(days=5), 12),
             registration_deadline=_at(today + timedelta(days=2), 20),
@@ -182,7 +192,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.other,
             publisher_type=PublisherType.college,
-            publisher_name="教务处",
+            owner=accounts["教务处"],
             audience_scope=AudienceScope.college,
             audience_text="全校本科生",
             starts_at=_at(today + timedelta(days=10), 8),
@@ -199,7 +209,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.club,
             publisher_type=PublisherType.organization,
-            publisher_name="摄影社",
+            owner=accounts["摄影社"],
             starts_at=_at(today, 15),
             ends_at=_at(today, 17),
             registration_deadline=_at(today, 12),
@@ -215,7 +225,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.contest,
             publisher_type=PublisherType.individual,
-            publisher_name="陈同学",
+            owner=accounts["陈同学"],
             starts_at=_at(today + timedelta(days=6), 8),
             ends_at=_at(today + timedelta(days=8), 20),
             registration_deadline=_at(today + timedelta(days=1), 23, 59),
@@ -231,7 +241,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.sports,
             publisher_type=PublisherType.college,
-            publisher_name="校学生会",
+            owner=accounts["校学生会"],
             starts_at=_at(today - timedelta(days=45), 19),
             ends_at=_at(today - timedelta(days=45), 21, 30),
             registration_deadline=_at(today - timedelta(days=50), 23, 59),
@@ -247,7 +257,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.other,
             publisher_type=PublisherType.individual,
-            publisher_name="王同学",
+            owner=accounts["王同学"],
             starts_at=_at(today + timedelta(days=9), 9),
             ends_at=_at(today + timedelta(days=9), 11, 30),
             registration_deadline=_at(today + timedelta(days=7), 22),
@@ -263,7 +273,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.lecture,
             publisher_type=PublisherType.individual,
-            publisher_name="周同学",
+            owner=accounts["周同学"],
             starts_at=_at(today + timedelta(days=13), 19),
             ends_at=_at(today + timedelta(days=13), 21),
             registration_deadline=_at(today + timedelta(days=11), 23, 59),
@@ -278,7 +288,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.volunteer,
             publisher_type=PublisherType.organization,
-            publisher_name="校红十字会",
+            owner=accounts["校红十字会"],
             starts_at=_at(today + timedelta(days=15), 9),
             ends_at=_at(today + timedelta(days=16), 17),
             registration_deadline=_at(today + timedelta(days=12), 20),
@@ -294,7 +304,7 @@ def _build_events(today: date) -> list[Event]:
             ),
             event_type=EventType.sports,
             publisher_type=PublisherType.organization,
-            publisher_name="校学生会",
+            owner=accounts["校学生会"],
             starts_at=_at(month_end, 22),
             ends_at=_at(month_end + timedelta(days=1), 0, 30),
             registration_deadline=_at(today - timedelta(days=2), 23, 59),
@@ -328,9 +338,26 @@ def _build_comments(events: list[Event], users: dict[str, User]) -> list[Comment
     ]
 
 
+def _link_sample_event_owners(
+    session: Session, accounts: dict[str, User]
+) -> int:
+    """给已存在的示例活动补上发布者归属，旧库不重建也能演示「我的发布」。"""
+    changed = 0
+    events = session.exec(
+        select(Event).where(col(Event.is_sample).is_(True))
+    ).all()
+    for event in events:
+        account = accounts.get(event.publisher_name)
+        if account is not None and event.owner_id != account.id:
+            event.owner_id = account.id
+            session.add(event)
+            changed += 1
+    return changed
+
+
 def seed(*, reset: bool = False) -> tuple[int, int]:
     with Session(engine) as session:
-        # 先确保演示账号存在：即使示例活动已存在，也要能登录示例评论账号
+        # 先确保演示账号存在：即使示例活动已存在，也要能登录演示账号
         demo_users = _ensure_demo_users(session)
         if reset:
             existing = list(
@@ -347,12 +374,16 @@ def seed(*, reset: bool = False) -> tuple[int, int]:
             select(Event).where(col(Event.is_sample).is_(True))
         ).first()
         if has_sample is not None:
+            linked = _link_sample_event_owners(session, demo_users)
             session.commit()
-            logger.info("检测到已有示例数据，跳过；需要重建请加 --reset")
+            logger.info(
+                "检测到已有示例数据，跳过；需要重建请加 --reset（已归属 %d 条示例活动）",
+                linked,
+            )
             return 0, 0
 
         today = datetime.now(SHANGHAI).date()
-        events = _build_events(today)
+        events = _build_events(today, demo_users)
         session.add_all(events)
         session.flush()
         comments = _build_comments(events, demo_users)
