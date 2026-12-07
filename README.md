@@ -40,6 +40,8 @@
 - 「我的发布」集中管理自己发布的活动：查看、编辑、删除，删除前二次确认，不会误删别人的活动；
 - 登录状态保存在浏览器本地（`localStorage` 中的访问令牌），刷新后保持；访问令牌丢失或过期会提示重新登录。
 
+> **测试账号**：本地演示用初始超级用户 `admin@example.com` / `changethis`（模板默认值，也是 Playwright 用例的默认登录账号，见 `frontend/tests/utils/auth.ts`）。密码实际由根目录 `.env` 的 `FIRST_SUPERUSER_PASSWORD` 决定：若按上文改成了随机值，本地登录用新密码，跑 Playwright 时用 `ADMIN_PASSWORD=<新密码> bun run test` 覆盖。公网部署前务必换掉这个默认密码。
+
 ### 派生状态
 
 报名中 / 即将截止（距截止 ≤ 72 小时）/ 报名已截止 / 进行中 / 已结束——全部由时间实时推导，不落库、不手工维护。
@@ -106,7 +108,7 @@ cp .env.example .env
 | --- | --- |
 | `SECRET_KEY` | 登录令牌的签名密钥 |
 | `POSTGRES_PASSWORD` | 本地 PostgreSQL 密码，`DATABASE_URL` 会自动引用 |
-| `FIRST_SUPERUSER_PASSWORD` | 初始超级用户密码 |
+| `FIRST_SUPERUSER_PASSWORD` | 初始超级用户密码，本地测试账号 `admin@example.com` 的密码 |
 
 生成随机密码（任选一种，缺 OpenSSL 时用第二种）：
 
@@ -195,7 +197,7 @@ bun run lint                        # 前端（biome，项目根目录执行）
 bun run test
 ```
 
-覆盖三条核心链路（发布活动、搜索筛选、发表评论）、三条账号链路（未登录引导、登录与退出、发布 → 编辑 → 我的发布 → 删除）和首页冒烟，当前 7 条用例全部通过。发布与评论用例先调用登录接口拿到访问令牌、注入浏览器 `localStorage`，再以登录态操作页面。WSL 下首次运行若报缺 `libnspr4.so` / `libnss3.so`，先 `sudo apt install libnspr4 libnss3`，或按 [docs/测试记录.md](./docs/测试记录.md) 第 2 节用 `LD_LIBRARY_PATH` 指向解包到本地的库。
+覆盖三条核心链路（发布活动、搜索筛选、发表评论）、三条账号链路（未登录引导、登录与退出、发布 → 编辑 → 我的发布 → 删除）和首页冒烟，当前 7 条用例全部通过。用例默认使用测试账号 `admin@example.com` / `changethis`（可用 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 环境变量覆盖，默认值在 `frontend/tests/utils/auth.ts`；若 `.env` 的密码改过，跑测试前用环境变量覆盖）。发布与评论用例先调用登录接口拿到访问令牌、注入浏览器 `localStorage`，再以登录态操作页面。WSL 下首次运行若报缺 `libnspr4.so` / `libnss3.so`，先 `sudo apt install libnspr4 libnss3`，或按 [docs/测试记录.md](./docs/测试记录.md) 第 2 节用 `LD_LIBRARY_PATH` 指向解包到本地的库。
 
 ### 测试记录
 

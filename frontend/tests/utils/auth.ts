@@ -1,8 +1,9 @@
 import type { APIRequestContext, Page } from "@playwright/test"
 
 export const API_BASE_URL = "http://localhost:8000/api/v1"
-export const ADMIN_EMAIL = "admin@example.com"
-export const ADMIN_PASSWORD = "changethis"
+const testEnv = globalThis.process?.env ?? {}
+export const ADMIN_EMAIL = testEnv.ADMIN_EMAIL ?? "admin@example.com"
+export const ADMIN_PASSWORD = testEnv.ADMIN_PASSWORD ?? "changethis"
 export const ACCESS_TOKEN_STORAGE_KEY = "shike_access_token"
 
 export type EventPayload = {
