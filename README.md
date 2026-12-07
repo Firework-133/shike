@@ -65,7 +65,7 @@
 
 ## 快速开始
 
-前置：Docker、Python 3.12+ 与 [uv](https://docs.astral.sh/uv/)、Node.js 20+ 与 [bun](https://bun.sh)。
+前置：Docker、Python 3.12+ 与 [uv](https://docs.astral.sh/uv/)、Node.js 20+ 与 [bun](https://bun.sh)。只想用 Docker 跑完整站点，见[一键构建部署](#一键构建部署)。
 
 ```bash
 cp .env.example .env
@@ -98,6 +98,34 @@ bun install && bun run dev             # http://localhost:5173
 ```
 
 后端导入时会挂载 `backend/app/frontend` 静态目录，目录不存在会导致启动失败。新克隆先跑一次 `cd frontend && bun run build`，或在 `backend/app/frontend` 放一个占位 `index.html`。
+
+## 一键构建部署
+
+不装 Python 与 Node、只用 Docker 跑完整站点时，用 Compose 构建并启动（后端镜像里已构建好前端静态文件，由后端直接托管；Traefik 代理用于按域名部署）：
+
+```bash
+cp .env.example .env      # 首次运行：填写 SECRET_KEY、POSTGRES_PASSWORD、FIRST_SUPERUSER_PASSWORD
+
+docker compose up -d --build      # 构建后端（含前端）并启动数据库、代理与辅助服务
+docker compose exec backend bash scripts/prestart.sh    # 首次运行：迁移 + 创建初始管理员
+docker compose exec backend python -m app.seed_demo     # 可选：写入示例数据
+```
+
+打开：
+
+- 应用：<http://localhost:8000>
+- 接口文档：<http://localhost:8000/docs>
+- Adminer：<http://localhost:8080>；Mailpit：<http://localhost:8025>
+
+日常操作：
+
+```bash
+docker compose ps               # 查看容器状态（playwright 启动后立即退出属正常，仅用于端到端测试）
+docker compose logs -f backend  # 跟随后端日志
+docker compose down             # 停止（数据卷保留；加 -v 一并删除数据库数据）
+```
+
+改了代码后重新 `docker compose up -d --build` 即可。默认会加载 `compose.override.yml` 的开发配置（后端以 `fastapi dev` 运行、暴露 8000，并带一个仅用于端到端测试的 Playwright 容器）；不需要 Adminer 和 Mailpit 时，可以只启动 `docker compose up -d --build db backend`。部署到自己的服务器并启用 HTTPS 时，改用 `docker compose -f compose.yml -f compose.deploy.yml up -d --build` 并配置 `DOMAIN`，详见 [deployment-docker-compose.md](./deployment-docker-compose.md)。
 
 ## 示例数据与账号
 
