@@ -1,8 +1,8 @@
-"""写入 PLAN §4.10 的示例活动与评论。
+"""写入 PLAN §4.10 的示例活动、示例评论与示例评论账号。
 
 用法：
-    uv run python -m app.seed_demo          # 已有示例数据时跳过
-    uv run python -m app.seed_demo --reset  # 清空示例数据后重建
+    uv run python -m app.seed_demo          # 已有示例数据时跳过，但会补齐示例账号
+    uv run python -m app.seed_demo --reset  # 清空示例活动后重建，并把评论关联到示例账号
 """
 
 import argparse
@@ -13,12 +13,50 @@ from zoneinfo import ZoneInfo
 from sqlmodel import Session, col, select
 
 from app.core.db import engine
-from app.models import AudienceScope, Comment, Event, EventType, PublisherType
+from app.core.security import get_password_hash
+from app.models import (
+    AudienceScope,
+    Comment,
+    Event,
+    EventType,
+    PublisherType,
+    User,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
+
+# 示例评论账号：密码仅用于本地演示，README「示例数据」一节有说明
+DEMO_USER_PASSWORD = "shike-demo-2026"
+_DEMO_USERS: tuple[tuple[str, str], ...] = (
+    ("王同学", "wang@example.com"),
+    ("李同学", "li@example.com"),
+    ("赵同学", "zhao@example.com"),
+    ("桑梓学长", "sangzi@example.com"),
+    ("摄影社", "photography@example.com"),
+    ("陈同学", "chen@example.com"),
+)
+DEMO_USER_EMAILS = tuple(email for _, email in _DEMO_USERS)
+
+
+def _ensure_demo_users(session: Session) -> dict[str, User]:
+    """按邮箱创建或复用示例账号，返回「昵称 → 账号」映射，供评论绑定。"""
+    users: dict[str, User] = {}
+    for full_name, email in _DEMO_USERS:
+        user = session.exec(select(User).where(User.email == email)).first()
+        if user is None:
+            user = User(
+                email=email,
+                full_name=full_name,
+                hashed_password=get_password_hash(DEMO_USER_PASSWORD),
+                is_active=True,
+            )
+            session.add(user)
+            session.flush()
+        users[full_name] = user
+    return users
 
 
 def _at(day: date, hour: int, minute: int = 0) -> datetime:
@@ -266,43 +304,34 @@ def _build_events(today: date) -> list[Event]:
     ]
 
 
-def _build_comments(events: list[Event]) -> list[Comment]:
+def _comment(
+    event: Event, users: dict[str, User], nickname: str, content: str
+) -> Comment:
+    """示例评论绑定到实体账号，昵称取账号名，和线上评论行为保持一致。"""
+    account = users[nickname]
+    return Comment(
+        event_id=event.id,
+        user_id=account.id,
+        nickname=account.full_name,
+        content=content,
+    )
+
+
+def _build_comments(events: list[Event], users: dict[str, User]) -> list[Comment]:
     return [
-        Comment(
-            event_id=events[0].id,
-            nickname="王同学",
-            content="材料需要学院盖章，记得提前准备。",
-        ),
-        Comment(
-            event_id=events[0].id,
-            nickname="李同学",
-            content="去年在体育馆办的，今年换到活动中心了。",
-        ),
-        Comment(
-            event_id=events[2].id,
-            nickname="赵同学",
-            content="面试需要自带电脑吗？",
-        ),
-        Comment(
-            event_id=events[2].id,
-            nickname="桑梓学长",
-            content="不需要，现场有电脑，带上项目经历就行。",
-        ),
-        Comment(
-            event_id=events[5].id,
-            nickname="摄影社",
-            content="集合地点在校门口，别迟到。",
-        ),
-        Comment(
-            event_id=events[1].id,
-            nickname="陈同学",
-            content="讲座需要提前签到吗？",
-        ),
+        _comment(events[0], users, "王同学", "材料需要学院盖章，记得提前准备。"),
+        _comment(events[0], users, "李同学", "去年在体育馆办的，今年换到活动中心了。"),
+        _comment(events[2], users, "赵同学", "面试需要自带电脑吗？"),
+        _comment(events[2], users, "桑梓学长", "不需要，现场有电脑，带上项目经历就行。"),
+        _comment(events[5], users, "摄影社", "集合地点在校门口，别迟到。"),
+        _comment(events[1], users, "陈同学", "讲座需要提前签到吗？"),
     ]
 
 
 def seed(*, reset: bool = False) -> tuple[int, int]:
     with Session(engine) as session:
+        # 先确保演示账号存在：即使示例活动已存在，也要能登录示例评论账号
+        demo_users = _ensure_demo_users(session)
         if reset:
             existing = list(
                 session.exec(
@@ -318,6 +347,7 @@ def seed(*, reset: bool = False) -> tuple[int, int]:
             select(Event).where(col(Event.is_sample).is_(True))
         ).first()
         if has_sample is not None:
+            session.commit()
             logger.info("检测到已有示例数据，跳过；需要重建请加 --reset")
             return 0, 0
 
@@ -325,7 +355,7 @@ def seed(*, reset: bool = False) -> tuple[int, int]:
         events = _build_events(today)
         session.add_all(events)
         session.flush()
-        comments = _build_comments(events)
+        comments = _build_comments(events, demo_users)
         session.add_all(comments)
         session.commit()
         return len(events), len(comments)

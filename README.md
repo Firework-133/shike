@@ -40,7 +40,7 @@
 - 「我的发布」集中管理自己发布的活动：查看、编辑、删除，删除前二次确认，不会误删别人的活动；
 - 登录状态保存在浏览器本地（`localStorage` 中的访问令牌），刷新后保持；访问令牌丢失或过期会提示重新登录。
 
-> **测试账号**：本地演示用初始超级用户 `admin@example.com` / `changethis`（模板默认值，也是 Playwright 用例的默认登录账号，见 `frontend/tests/utils/auth.ts`）。密码实际由根目录 `.env` 的 `FIRST_SUPERUSER_PASSWORD` 决定：若按上文改成了随机值，本地登录用新密码，跑 Playwright 时用 `ADMIN_PASSWORD=<新密码> bun run test` 覆盖。公网部署前务必换掉这个默认密码。
+> **测试账号**：本地管理员为 `admin@example.com`，密码取根目录 `.env` 的 `FIRST_SUPERUSER_PASSWORD`（模板默认 `changethis`；若已按上文生成随机密码，本地登录和 Playwright 都要用新密码：`ADMIN_PASSWORD=<新密码> bun run test`）。Playwright 用例默认按 `admin@example.com` / `changethis` 登录，见 `frontend/tests/utils/auth.ts`；公网部署前务必换掉默认密码。
 
 ### 派生状态
 
@@ -48,7 +48,18 @@
 
 ### 示例数据
 
-内置 12 条示例活动与 6 条评论（标题带「示例｜」前缀、`is_sample` 标记，页面显示「示例」角标），与真实发布共用同一条时间轴。
+内置 12 条示例活动与 6 条评论（标题带「示例｜」前缀、`is_sample` 标记，页面显示「示例」角标），与真实发布共用同一条时间轴。示例评论来自下面这些实体账号，可以直接登录体验评论身份（密码仅用于本地演示，公开部署前请删除这些账号或改掉密码）：
+
+| 昵称 | 邮箱 | 密码 |
+| --- | --- | --- |
+| 王同学 | wang@example.com | `shike-demo-2026` |
+| 李同学 | li@example.com | `shike-demo-2026` |
+| 赵同学 | zhao@example.com | `shike-demo-2026` |
+| 桑梓学长 | sangzi@example.com | `shike-demo-2026` |
+| 摄影社 | photography@example.com | `shike-demo-2026` |
+| 陈同学 | chen@example.com | `shike-demo-2026` |
+
+这些账号由 `uv run python -m app.seed_demo` 一并创建；本地已有旧示例数据时，执行 `uv run python -m app.seed_demo --reset` 重建后才能把评论关联到账号。跑后端 pytest 不会删除这些演示账号（`backend/tests/conftest.py` 已保留）。
 
 ## 界面
 

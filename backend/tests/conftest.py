@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.db import engine, init_db
 from app.main import app
 from app.models import Event, Item, User
+from app.seed_demo import DEMO_USER_EMAILS
 from tests.utils.user import (
     authentication_token_from_email,
     user_authentication_headers,
@@ -29,8 +30,15 @@ def db() -> Generator[Session]:
         session.execute(statement)
         statement = delete(Event).where(col(Event.is_sample).is_(False))
         session.execute(statement)
-        statement = delete(User)
+        # 只保留初始超级用户与示例评论账号：本地演示库和测试共用一套库，
+        # 全量删用户会让 README 里的演示账号在跑完测试后失效。
+        statement = delete(User).where(
+            col(User.email).notin_((*DEMO_USER_EMAILS, settings.FIRST_SUPERUSER)),
+        )
         session.execute(statement)
+        session.commit()
+        # 有的用例会删掉自己的超级用户账号，这里补回初始超级用户，方便继续本地演示
+        init_db(session)
         session.commit()
 
 
